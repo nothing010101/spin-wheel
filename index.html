@@ -291,8 +291,7 @@ function closeModal(e){if(e&&e.target!==document.getElementById('overlay'))retur
 function spinAgain(){document.getElementById('overlay').classList.remove('show');setTimeout(spin,300);}
 
 function addSingle(){const input=document.getElementById('singleInput');const val=input.value.trim();if(!val)return;entries.push(val);input.value='';input.focus();update();}
-function addBulk(){const raw=document.getElementById('bulkInput').value;const lines=raw.split('
-').map(l=>l.trim()).filter(Boolean);if(!lines.length)return;entries.push(...lines);document.getElementById('bulkInput').value='';update();}
+function addBulk(){const raw=document.getElementById('bulkInput').value;const lines=raw.split('\n').map(l=>l.trim()).filter(Boolean);if(!lines.length)return;entries.push(...lines);document.getElementById('bulkInput').value='';update();}
 function addNumbered(){const from=parseInt(document.getElementById('numFrom').value);const to=parseInt(document.getElementById('numTo').value);const prefix=document.getElementById('numPrefix').value.trim();if(isNaN(from)||isNaN(to)||from>to)return alert('Masukkan angka Dari dan Sampai yang valid.');if(to-from>999)return alert('Maksimal 1000 angka sekaligus.');for(let i=from;i<=to;i++)entries.push(prefix?prefix+' '+i:String(i));update();}
 function removeEntry(i){entries.splice(i,1);update();}
 function clearAll(){if(!entries.length)return;if(!confirm('Hapus semua '+entries.length+' peserta?'))return;entries=[];update();}
