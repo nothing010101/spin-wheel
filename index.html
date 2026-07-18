@@ -1,0 +1,821 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Spin & Win — Giveaway Wheel</title>
+<style>
+  :root {
+    --bg: #0f0f13;
+    --surface: #1a1a24;
+    --border: #2a2a3a;
+    --accent: #7c5cfc;
+    --accent2: #fc5c7d;
+    --text: #f0f0f8;
+    --dim: #888899;
+    --radius: 12px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 24px 16px 48px;
+  }
+  h1 {
+    font-size: 28px;
+    font-weight: 800;
+    letter-spacing: -0.5px;
+    margin-bottom: 4px;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .subtitle { color: var(--dim); font-size: 14px; margin-bottom: 28px; }
+
+  .main {
+    display: flex;
+    gap: 28px;
+    width: 100%;
+    max-width: 960px;
+    align-items: flex-start;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  /* ── Wheel ── */
+  .wheel-col {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+    flex-shrink: 0;
+  }
+  .wheel-wrap {
+    position: relative;
+    width: 340px;
+    height: 340px;
+  }
+  canvas { display: block; }
+  .pointer {
+    position: absolute;
+    top: 50%;
+    right: -18px;
+    transform: translateY(-50%);
+    width: 0;
+    height: 0;
+    border-top: 18px solid transparent;
+    border-bottom: 18px solid transparent;
+    border-right: 36px solid #fff;
+    filter: drop-shadow(0 2px 6px rgba(0,0,0,.5));
+    z-index: 10;
+  }
+  .spin-btn {
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    border: none;
+    color: #fff;
+    font-size: 18px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    padding: 14px 48px;
+    border-radius: 50px;
+    cursor: pointer;
+    transition: opacity .15s, transform .1s;
+    box-shadow: 0 4px 24px rgba(124,92,252,.35);
+  }
+  .spin-btn:hover { opacity: .9; }
+  .spin-btn:active { transform: scale(.97); }
+  .spin-btn:disabled { opacity: .45; cursor: not-allowed; }
+
+  .count-badge {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 4px 14px;
+    font-size: 13px;
+    color: var(--dim);
+  }
+  .count-badge b { color: var(--text); }
+
+  /* ── Sidebar ── */
+  .sidebar {
+    flex: 1;
+    min-width: 280px;
+    max-width: 380px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 18px;
+  }
+  .card-title {
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    color: var(--dim);
+    margin-bottom: 12px;
+  }
+
+  /* Input area */
+  .input-row { display: flex; gap: 8px; }
+  input[type=text], textarea {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    font-size: 14px;
+    padding: 10px 12px;
+    outline: none;
+    transition: border-color .15s;
+    width: 100%;
+    font-family: inherit;
+  }
+  input[type=text]:focus, textarea:focus { border-color: var(--accent); }
+  textarea { resize: vertical; min-height: 80px; }
+  .btn {
+    background: var(--accent);
+    border: none;
+    color: #fff;
+    font-size: 13px;
+    font-weight: 600;
+    padding: 10px 16px;
+    border-radius: 8px;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: opacity .15s;
+  }
+  .btn:hover { opacity: .85; }
+  .btn.ghost {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--dim);
+  }
+  .btn.ghost:hover { border-color: var(--accent2); color: var(--accent2); }
+  .btn.danger { background: transparent; border: 1px solid #ff4466; color: #ff4466; }
+  .btn.danger:hover { background: #ff446622; }
+
+  .options-row {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-top: 8px;
+  }
+
+  /* Tabs */
+  .tabs { display: flex; gap: 4px; margin-bottom: 12px; }
+  .tab {
+    background: none;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: var(--dim);
+    cursor: pointer;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 6px 12px;
+    transition: all .15s;
+  }
+  .tab.active {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+  }
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+
+  /* Entry list */
+  .entry-list {
+    max-height: 220px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    scrollbar-width: thin;
+    scrollbar-color: var(--border) transparent;
+  }
+  .entry {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 7px 10px;
+    font-size: 13px;
+    transition: border-color .1s;
+  }
+  .entry:hover { border-color: var(--accent); }
+  .entry-dot {
+    width: 10px; height: 10px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+  .entry-name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .entry-del {
+    background: none;
+    border: none;
+    color: var(--dim);
+    cursor: pointer;
+    font-size: 16px;
+    line-height: 1;
+    padding: 0 2px;
+    transition: color .1s;
+  }
+  .entry-del:hover { color: #ff4466; }
+  .empty-msg {
+    text-align: center;
+    color: var(--dim);
+    font-size: 13px;
+    padding: 20px 0;
+  }
+
+  /* History */
+  .history-list {
+    max-height: 160px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    scrollbar-width: thin;
+    scrollbar-color: var(--border) transparent;
+  }
+  .history-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 6px 10px;
+    font-size: 12px;
+  }
+  .history-name { font-weight: 600; }
+  .history-time { color: var(--dim); font-size: 11px; }
+
+  /* Toggle */
+  .toggle-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 13px;
+    color: var(--dim);
+    padding: 4px 0;
+  }
+  .toggle {
+    position: relative;
+    width: 36px; height: 20px;
+  }
+  .toggle input { opacity: 0; width: 0; height: 0; }
+  .toggle-slider {
+    position: absolute;
+    cursor: pointer;
+    inset: 0;
+    background: var(--border);
+    border-radius: 20px;
+    transition: .2s;
+  }
+  .toggle-slider:before {
+    content: '';
+    position: absolute;
+    width: 14px; height: 14px;
+    left: 3px; top: 3px;
+    background: #fff;
+    border-radius: 50%;
+    transition: .2s;
+  }
+  .toggle input:checked + .toggle-slider { background: var(--accent); }
+  .toggle input:checked + .toggle-slider:before { transform: translateX(16px); }
+
+  /* Winner modal */
+  .overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,.75);
+    z-index: 100;
+    align-items: center;
+    justify-content: center;
+  }
+  .overlay.show { display: flex; }
+  .modal {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 40px 48px;
+    text-align: center;
+    max-width: 380px;
+    width: 90%;
+    animation: pop .3s cubic-bezier(.34,1.56,.64,1);
+  }
+  @keyframes pop {
+    from { transform: scale(.7); opacity: 0; }
+    to { transform: scale(1); opacity: 1; }
+  }
+  .modal-emoji { font-size: 56px; margin-bottom: 12px; }
+  .modal-label { font-size: 13px; color: var(--dim); margin-bottom: 6px; letter-spacing: .06em; text-transform: uppercase; }
+  .modal-winner {
+    font-size: 32px;
+    font-weight: 800;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    margin-bottom: 24px;
+    word-break: break-all;
+  }
+  .modal-actions { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+
+  /* Confetti canvas */
+  #confetti { position: fixed; inset: 0; pointer-events: none; z-index: 99; }
+
+  @media (max-width: 680px) {
+    .wheel-wrap { width: 280px; height: 280px; }
+    h1 { font-size: 22px; }
+  }
+</style>
+</head>
+<body>
+
+<h1>🎡 Spin & Win</h1>
+<p class="subtitle">Random giveaway wheel — fair, fast, fun</p>
+
+<div class="main">
+
+  <!-- Wheel -->
+  <div class="wheel-col">
+    <div class="wheel-wrap">
+      <canvas id="wheel" width="340" height="340"></canvas>
+      <div class="pointer"></div>
+    </div>
+    <div class="count-badge">Entries: <b id="countBadge">0</b></div>
+    <button class="spin-btn" id="spinBtn" onclick="spin()" disabled>SPIN!</button>
+  </div>
+
+  <!-- Sidebar -->
+  <div class="sidebar">
+
+    <!-- Add entries -->
+    <div class="card">
+      <div class="card-title">Add Entries</div>
+      <div class="tabs">
+        <button class="tab active" onclick="switchTab('single',this)">Single</button>
+        <button class="tab" onclick="switchTab('bulk',this)">Bulk</button>
+        <button class="tab" onclick="switchTab('numbered',this)">Numbered</button>
+      </div>
+
+      <!-- Single -->
+      <div class="tab-panel active" id="tab-single">
+        <div class="input-row">
+          <input type="text" id="singleInput" placeholder="Enter name or number…" onkeydown="if(event.key==='Enter')addSingle()"/>
+          <button class="btn" onclick="addSingle()">Add</button>
+        </div>
+      </div>
+
+      <!-- Bulk -->
+      <div class="tab-panel" id="tab-bulk">
+        <textarea id="bulkInput" placeholder="One entry per line:&#10;Alice&#10;Bob&#10;Charlie"></textarea>
+        <div class="options-row">
+          <button class="btn" onclick="addBulk()">Add All</button>
+          <button class="btn ghost" onclick="document.getElementById('bulkInput').value=''">Clear</button>
+        </div>
+      </div>
+
+      <!-- Numbered -->
+      <div class="tab-panel" id="tab-numbered">
+        <div class="input-row">
+          <input type="text" id="numFrom" placeholder="From" style="width:80px"/>
+          <input type="text" id="numTo" placeholder="To" style="width:80px"/>
+          <input type="text" id="numPrefix" placeholder="Prefix (opt.)" style="flex:1"/>
+          <button class="btn" onclick="addNumbered()">Add</button>
+        </div>
+        <p style="font-size:11px;color:var(--dim);margin-top:8px;">e.g. From 1 To 50 → adds "1", "2", … "50"<br>With prefix "Ticket" → "Ticket 1", …</p>
+      </div>
+    </div>
+
+    <!-- Options -->
+    <div class="card">
+      <div class="card-title">Options</div>
+      <div class="toggle-row">
+        <span>Remove winner after spin</span>
+        <label class="toggle"><input type="checkbox" id="optRemove" checked/><span class="toggle-slider"></span></label>
+      </div>
+      <div class="toggle-row">
+        <span>Show confetti</span>
+        <label class="toggle"><input type="checkbox" id="optConfetti" checked/><span class="toggle-slider"></span></label>
+      </div>
+      <div class="toggle-row">
+        <span>Sound effect</span>
+        <label class="toggle"><input type="checkbox" id="optSound" checked/><span class="toggle-slider"></span></label>
+      </div>
+    </div>
+
+    <!-- Entry list -->
+    <div class="card">
+      <div class="card-title" style="display:flex;justify-content:space-between;align-items:center;">
+        <span>Entries (<span id="listCount">0</span>)</span>
+        <div style="display:flex;gap:6px;">
+          <button class="btn ghost" style="padding:4px 10px;font-size:11px;" onclick="shuffle()">Shuffle</button>
+          <button class="btn danger" style="padding:4px 10px;font-size:11px;" onclick="clearAll()">Clear All</button>
+        </div>
+      </div>
+      <div class="entry-list" id="entryList">
+        <div class="empty-msg">No entries yet.<br>Add names or numbers above.</div>
+      </div>
+    </div>
+
+    <!-- History -->
+    <div class="card">
+      <div class="card-title" style="display:flex;justify-content:space-between;align-items:center;">
+        <span>Winner History</span>
+        <button class="btn ghost" style="padding:4px 10px;font-size:11px;" onclick="clearHistory()">Clear</button>
+      </div>
+      <div class="history-list" id="historyList">
+        <div class="empty-msg" id="historyEmpty">No winners yet.</div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- Winner modal -->
+<div class="overlay" id="overlay" onclick="closeModal(event)">
+  <div class="modal">
+    <div class="modal-emoji">🎉</div>
+    <div class="modal-label">Winner</div>
+    <div class="modal-winner" id="modalWinner"></div>
+    <div class="modal-actions">
+      <button class="btn" onclick="closeModal()">Continue</button>
+      <button class="btn ghost" onclick="spinAgain()">Spin Again</button>
+    </div>
+  </div>
+</div>
+
+<canvas id="confetti"></canvas>
+
+<script>
+// ── State ──────────────────────────────────────────────────────────────────────
+let entries = [];
+let history = [];
+let spinning = false;
+let currentAngle = 0;
+let animId = null;
+
+const COLORS = [
+  '#7c5cfc','#fc5c7d','#fcb15c','#5cfca0','#5cc8fc',
+  '#fc5cf8','#c8fc5c','#fc7a5c','#5c8afc','#fc5c9c',
+  '#a0fc5c','#fc5c5c','#5cfcf0','#fccc5c','#9c5cfc',
+];
+
+// ── Canvas ─────────────────────────────────────────────────────────────────────
+const canvas = document.getElementById('wheel');
+const ctx = canvas.getContext('2d');
+const SIZE = canvas.width;
+const CX = SIZE / 2, CY = SIZE / 2, R = SIZE / 2 - 8;
+
+function drawWheel() {
+  ctx.clearRect(0, 0, SIZE, SIZE);
+  const n = entries.length;
+
+  if (n === 0) {
+    // empty state
+    ctx.beginPath();
+    ctx.arc(CX, CY, R, 0, Math.PI * 2);
+    ctx.fillStyle = '#1a1a24';
+    ctx.fill();
+    ctx.strokeStyle = '#2a2a3a';
+    ctx.lineWidth = 3;
+    ctx.stroke();
+    ctx.fillStyle = '#555566';
+    ctx.font = '600 15px Segoe UI, system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('Add entries to spin', CX, CY);
+    return;
+  }
+
+  const slice = (Math.PI * 2) / n;
+
+  entries.forEach((e, i) => {
+    const start = currentAngle + i * slice;
+    const end   = start + slice;
+
+    // segment
+    ctx.beginPath();
+    ctx.moveTo(CX, CY);
+    ctx.arc(CX, CY, R, start, end);
+    ctx.closePath();
+    ctx.fillStyle = COLORS[i % COLORS.length];
+    ctx.fill();
+    ctx.strokeStyle = '#0f0f13';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    // label
+    ctx.save();
+    ctx.translate(CX, CY);
+    ctx.rotate(start + slice / 2);
+    ctx.textAlign = 'right';
+    ctx.fillStyle = '#fff';
+    const fontSize = Math.max(9, Math.min(14, Math.floor(R * 0.18)));
+    ctx.font = `600 ${fontSize}px Segoe UI, system-ui, sans-serif`;
+    ctx.shadowColor = 'rgba(0,0,0,.5)';
+    ctx.shadowBlur = 3;
+    const label = e.length > 14 ? e.slice(0, 13) + '…' : e;
+    ctx.fillText(label, R - 14, 0 + fontSize * 0.35);
+    ctx.restore();
+  });
+
+  // center circle
+  ctx.beginPath();
+  ctx.arc(CX, CY, 22, 0, Math.PI * 2);
+  ctx.fillStyle = '#0f0f13';
+  ctx.fill();
+  ctx.strokeStyle = '#fff';
+  ctx.lineWidth = 3;
+  ctx.stroke();
+}
+
+// ── Spin logic ─────────────────────────────────────────────────────────────────
+function spin() {
+  if (spinning || entries.length < 2) return;
+  spinning = true;
+  document.getElementById('spinBtn').disabled = true;
+
+  const totalRot = (Math.PI * 2) * (8 + Math.random() * 6) + Math.random() * Math.PI * 2;
+  const duration = 4000 + Math.random() * 1500;
+  const start = performance.now();
+  const startAngle = currentAngle;
+
+  if (document.getElementById('optSound').checked) playTick();
+
+  function easeOut(t) {
+    return 1 - Math.pow(1 - t, 4);
+  }
+
+  function step(now) {
+    const elapsed = now - start;
+    const progress = Math.min(elapsed / duration, 1);
+    const eased = easeOut(progress);
+    currentAngle = startAngle + totalRot * eased;
+
+    // tick sound when crossing segment boundaries
+    if (document.getElementById('optSound').checked) {
+      tickCheck(currentAngle);
+    }
+
+    drawWheel();
+    if (progress < 1) {
+      animId = requestAnimationFrame(step);
+    } else {
+      currentAngle = currentAngle % (Math.PI * 2);
+      spinning = false;
+      document.getElementById('spinBtn').disabled = false;
+      pickWinner();
+    }
+  }
+  requestAnimationFrame(step);
+}
+
+let lastTickSegment = -1;
+function tickCheck(angle) {
+  if (entries.length === 0) return;
+  const slice = (Math.PI * 2) / entries.length;
+  const seg = Math.floor(((Math.PI * 2) - (angle % (Math.PI * 2))) / slice) % entries.length;
+  if (seg !== lastTickSegment) {
+    lastTickSegment = seg;
+    playTickSound();
+  }
+}
+
+function pickWinner() {
+  const n = entries.length;
+  const slice = (Math.PI * 2) / n;
+  // pointer is at right (angle=0 from center), wheel rotated by currentAngle
+  // winning segment is the one at angle 0 relative to canvas = the one where pointer points
+  const normalized = ((Math.PI * 2) - (currentAngle % (Math.PI * 2))) % (Math.PI * 2);
+  const idx = Math.floor(normalized / slice) % n;
+  const winner = entries[idx];
+
+  addToHistory(winner);
+
+  if (document.getElementById('optRemove').checked) {
+    entries.splice(idx, 1);
+    renderEntries();
+    drawWheel();
+  }
+
+  showModal(winner);
+  if (document.getElementById('optConfetti').checked) launchConfetti();
+}
+
+// ── Modal ──────────────────────────────────────────────────────────────────────
+function showModal(name) {
+  document.getElementById('modalWinner').textContent = name;
+  document.getElementById('overlay').classList.add('show');
+}
+function closeModal(e) {
+  if (e && e.target !== document.getElementById('overlay')) return;
+  document.getElementById('overlay').classList.remove('show');
+}
+function spinAgain() {
+  document.getElementById('overlay').classList.remove('show');
+  setTimeout(spin, 300);
+}
+
+// ── Entries ────────────────────────────────────────────────────────────────────
+function addSingle() {
+  const input = document.getElementById('singleInput');
+  const val = input.value.trim();
+  if (!val) return;
+  entries.push(val);
+  input.value = '';
+  input.focus();
+  update();
+}
+
+function addBulk() {
+  const raw = document.getElementById('bulkInput').value;
+  const lines = raw.split('\n').map(l => l.trim()).filter(Boolean);
+  if (!lines.length) return;
+  entries.push(...lines);
+  document.getElementById('bulkInput').value = '';
+  update();
+}
+
+function addNumbered() {
+  const from   = parseInt(document.getElementById('numFrom').value);
+  const to     = parseInt(document.getElementById('numTo').value);
+  const prefix = document.getElementById('numPrefix').value.trim();
+  if (isNaN(from) || isNaN(to) || from > to) return alert('Enter valid From and To numbers.');
+  if (to - from > 999) return alert('Max 1000 numbers at once.');
+  for (let i = from; i <= to; i++) {
+    entries.push(prefix ? `${prefix} ${i}` : String(i));
+  }
+  update();
+}
+
+function removeEntry(i) {
+  entries.splice(i, 1);
+  update();
+}
+
+function clearAll() {
+  if (!entries.length) return;
+  if (!confirm(`Remove all ${entries.length} entries?`)) return;
+  entries = [];
+  update();
+}
+
+function shuffle() {
+  for (let i = entries.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [entries[i], entries[j]] = [entries[j], entries[i]];
+  }
+  update();
+}
+
+function update() {
+  renderEntries();
+  drawWheel();
+  const n = entries.length;
+  document.getElementById('countBadge').textContent = n;
+  document.getElementById('listCount').textContent = n;
+  document.getElementById('spinBtn').disabled = n < 2;
+}
+
+function renderEntries() {
+  const list = document.getElementById('entryList');
+  if (!entries.length) {
+    list.innerHTML = '<div class="empty-msg">No entries yet.<br>Add names or numbers above.</div>';
+    return;
+  }
+  list.innerHTML = entries.map((e, i) => `
+    <div class="entry">
+      <div class="entry-dot" style="background:${COLORS[i % COLORS.length]}"></div>
+      <span class="entry-name">${escHtml(e)}</span>
+      <button class="entry-del" onclick="removeEntry(${i})" title="Remove">×</button>
+    </div>
+  `).join('');
+}
+
+function escHtml(s) {
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+// ── History ────────────────────────────────────────────────────────────────────
+function addToHistory(name) {
+  const now = new Date();
+  const time = now.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});
+  history.unshift({ name, time });
+  renderHistory();
+}
+
+function clearHistory() {
+  history = [];
+  renderHistory();
+}
+
+function renderHistory() {
+  const list = document.getElementById('historyList');
+  const empty = document.getElementById('historyEmpty');
+  if (!history.length) {
+    list.innerHTML = '<div class="empty-msg" id="historyEmpty">No winners yet.</div>';
+    return;
+  }
+  list.innerHTML = history.map(h => `
+    <div class="history-item">
+      <span class="history-name">🏆 ${escHtml(h.name)}</span>
+      <span class="history-time">${h.time}</span>
+    </div>
+  `).join('');
+}
+
+// ── Tabs ───────────────────────────────────────────────────────────────────────
+function switchTab(name, btn) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('tab-' + name).classList.add('active');
+}
+
+// ── Confetti ───────────────────────────────────────────────────────────────────
+const confCanvas = document.getElementById('confetti');
+const confCtx = confCanvas.getContext('2d');
+let confetti = [];
+let confAnimId = null;
+
+function launchConfetti() {
+  confCanvas.width = window.innerWidth;
+  confCanvas.height = window.innerHeight;
+  confetti = Array.from({length: 120}, () => ({
+    x: Math.random() * confCanvas.width,
+    y: -10 - Math.random() * 100,
+    r: 4 + Math.random() * 8,
+    color: COLORS[Math.floor(Math.random() * COLORS.length)],
+    vx: (Math.random() - 0.5) * 4,
+    vy: 3 + Math.random() * 4,
+    angle: Math.random() * Math.PI * 2,
+    spin: (Math.random() - 0.5) * 0.2,
+    shape: Math.random() > 0.5 ? 'rect' : 'circle',
+  }));
+  if (confAnimId) cancelAnimationFrame(confAnimId);
+  animateConfetti();
+  setTimeout(() => { cancelAnimationFrame(confAnimId); confCtx.clearRect(0,0,confCanvas.width,confCanvas.height); }, 3500);
+}
+
+function animateConfetti() {
+  confCtx.clearRect(0, 0, confCanvas.width, confCanvas.height);
+  confetti.forEach(p => {
+    p.x += p.vx; p.y += p.vy; p.angle += p.spin; p.vy += 0.08;
+    confCtx.save();
+    confCtx.translate(p.x, p.y);
+    confCtx.rotate(p.angle);
+    confCtx.fillStyle = p.color;
+    confCtx.globalAlpha = Math.max(0, 1 - p.y / confCanvas.height);
+    if (p.shape === 'circle') {
+      confCtx.beginPath(); confCtx.arc(0, 0, p.r, 0, Math.PI*2); confCtx.fill();
+    } else {
+      confCtx.fillRect(-p.r, -p.r/2, p.r*2, p.r);
+    }
+    confCtx.restore();
+  });
+  confetti = confetti.filter(p => p.y < confCanvas.height + 20);
+  if (confetti.length) confAnimId = requestAnimationFrame(animateConfetti);
+}
+
+// ── Sound ──────────────────────────────────────────────────────────────────────
+let audioCtx;
+function getAudio() {
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  return audioCtx;
+}
+function playTickSound() {
+  try {
+    const ac = getAudio();
+    const o = ac.createOscillator();
+    const g = ac.createGain();
+    o.connect(g); g.connect(ac.destination);
+    o.frequency.value = 600 + Math.random() * 200;
+    o.type = 'triangle';
+    g.gain.setValueAtTime(0.08, ac.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + 0.06);
+    o.start(); o.stop(ac.currentTime + 0.06);
+  } catch {}
+}
+function playTick() {
+  try { getAudio(); } catch {}
+}
+
+// ── Init ───────────────────────────────────────────────────────────────────────
+drawWheel();
+</script>
+</body>
+</html>
