@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="id">
 <head>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-<title>Spin & Win — Giveaway Wheel</title>
+<title>Putar & Menang — Roda Giveaway</title>
 <style>
   :root {
     --bg: #0f0f13;
@@ -345,7 +345,7 @@
 <body>
 
 <h1>🎡 Spin & Win</h1>
-<p class="subtitle">Random giveaway wheel — fair, fast, fun</p>
+<p class="subtitle">Roda giveaway acak — adil, cepat, seru</p>
 
 <div class="main">
 
@@ -355,8 +355,8 @@
       <canvas id="wheel" width="340" height="340"></canvas>
       <div class="pointer"></div>
     </div>
-    <div class="count-badge">Entries: <b id="countBadge">0</b></div>
-    <button class="spin-btn" id="spinBtn" onclick="spin()" disabled>SPIN!</button>
+    <div class="count-badge">Peserta: <b id="countBadge">0</b></div>
+    <button class="spin-btn" id="spinBtn" onclick="spin()" disabled>PUTAR!</button>
   </div>
 
   <!-- Sidebar -->
@@ -364,18 +364,18 @@
 
     <!-- Add entries -->
     <div class="card">
-      <div class="card-title">Add Entries</div>
+      <div class="card-title">Tambah Peserta</div>
       <div class="tabs">
-        <button class="tab active" onclick="switchTab('single',this)">Single</button>
-        <button class="tab" onclick="switchTab('bulk',this)">Bulk</button>
-        <button class="tab" onclick="switchTab('numbered',this)">Numbered</button>
+        <button class="tab active" onclick="switchTab('single',this)">Satu</button>
+        <button class="tab" onclick="switchTab('bulk',this)">Massal</button>
+        <button class="tab" onclick="switchTab('numbered',this)">Bernomor</button>
       </div>
 
       <!-- Single -->
       <div class="tab-panel active" id="tab-single">
         <div class="input-row">
-          <input type="text" id="singleInput" placeholder="Enter name or number…" onkeydown="if(event.key==='Enter')addSingle()"/>
-          <button class="btn" onclick="addSingle()">Add</button>
+          <input type="text" id="singleInput" placeholder="Masukkan nama atau nomor…" onkeydown="if(event.key==='Enter')addSingle()"/>
+          <button class="btn" onclick="addSingle()">Tambah</button>
         </div>
       </div>
 
@@ -383,7 +383,7 @@
       <div class="tab-panel" id="tab-bulk">
         <textarea id="bulkInput" placeholder="One entry per line:&#10;Alice&#10;Bob&#10;Charlie"></textarea>
         <div class="options-row">
-          <button class="btn" onclick="addBulk()">Add All</button>
+          <button class="btn" onclick="addBulk()">Tambah Semua</button>
           <button class="btn ghost" onclick="document.getElementById('bulkInput').value=''">Clear</button>
         </div>
       </div>
@@ -391,28 +391,28 @@
       <!-- Numbered -->
       <div class="tab-panel" id="tab-numbered">
         <div class="input-row">
-          <input type="text" id="numFrom" placeholder="From" style="width:80px"/>
-          <input type="text" id="numTo" placeholder="To" style="width:80px"/>
-          <input type="text" id="numPrefix" placeholder="Prefix (opt.)" style="flex:1"/>
+          <input type="text" id="numFrom" placeholder="Dari" style="width:80px"/>
+          <input type="text" id="numTo" placeholder="Sampai" style="width:80px"/>
+          <input type="text" id="numPrefix" placeholder="Awalan (opt.)" style="flex:1"/>
           <button class="btn" onclick="addNumbered()">Add</button>
         </div>
-        <p style="font-size:11px;color:var(--dim);margin-top:8px;">e.g. From 1 To 50 → adds "1", "2", … "50"<br>With prefix "Ticket" → "Ticket 1", …</p>
+        <p style="font-size:11px;color:var(--dim);margin-top:8px;">Contoh: Dari 1 Sampai 50 → tambah "1", "2", … "50"<br>Dengan awalan "Tiket" → "Tiket 1", …</p>
       </div>
     </div>
 
-    <!-- Options -->
+    <!-- Pengaturan -->
     <div class="card">
-      <div class="card-title">Options</div>
+      <div class="card-title">Pengaturan</div>
       <div class="toggle-row">
-        <span>Remove winner after spin</span>
+        <span>Hapus pemenang setelah putar</span>
         <label class="toggle"><input type="checkbox" id="optRemove" checked/><span class="toggle-slider"></span></label>
       </div>
       <div class="toggle-row">
-        <span>Show confetti</span>
+        <span>Tampilkan konfeti</span>
         <label class="toggle"><input type="checkbox" id="optConfetti" checked/><span class="toggle-slider"></span></label>
       </div>
       <div class="toggle-row">
-        <span>Sound effect</span>
+        <span>Efek suara</span>
         <label class="toggle"><input type="checkbox" id="optSound" checked/><span class="toggle-slider"></span></label>
       </div>
     </div>
@@ -420,25 +420,25 @@
     <!-- Entry list -->
     <div class="card">
       <div class="card-title" style="display:flex;justify-content:space-between;align-items:center;">
-        <span>Entries (<span id="listCount">0</span>)</span>
+        <span>Peserta (<span id="listCount">0</span>)</span>
         <div style="display:flex;gap:6px;">
-          <button class="btn ghost" style="padding:4px 10px;font-size:11px;" onclick="shuffle()">Shuffle</button>
-          <button class="btn danger" style="padding:4px 10px;font-size:11px;" onclick="clearAll()">Clear All</button>
+          <button class="btn ghost" style="padding:4px 10px;font-size:11px;" onclick="shuffle()">Acak</button>
+          <button class="btn danger" style="padding:4px 10px;font-size:11px;" onclick="clearAll()">Hapus Semua</button>
         </div>
       </div>
       <div class="entry-list" id="entryList">
-        <div class="empty-msg">No entries yet.<br>Add names or numbers above.</div>
+        <div class="empty-msg">Belum ada peserta.<br>Tambahkan nama atau nomor di atas.</div>
       </div>
     </div>
 
     <!-- History -->
     <div class="card">
       <div class="card-title" style="display:flex;justify-content:space-between;align-items:center;">
-        <span>Winner History</span>
+        <span>Riwayat Pemenang</span>
         <button class="btn ghost" style="padding:4px 10px;font-size:11px;" onclick="clearHistory()">Clear</button>
       </div>
       <div class="history-list" id="historyList">
-        <div class="empty-msg" id="historyEmpty">No winners yet.</div>
+        <div class="empty-msg" id="historyEmpty">Belum ada pemenang.</div>
       </div>
     </div>
 
@@ -449,11 +449,11 @@
 <div class="overlay" id="overlay" onclick="closeModal(event)">
   <div class="modal">
     <div class="modal-emoji">🎉</div>
-    <div class="modal-label">Winner</div>
+    <div class="modal-label">Pemenang</div>
     <div class="modal-winner" id="modalWinner"></div>
     <div class="modal-actions">
-      <button class="btn" onclick="closeModal()">Continue</button>
-      <button class="btn ghost" onclick="spinAgain()">Spin Again</button>
+      <button class="btn" onclick="closeModal()">Lanjutkan</button>
+      <button class="btn ghost" onclick="spinAgain()">Putar Lagi</button>
     </div>
   </div>
 </div>
@@ -497,7 +497,7 @@ function drawWheel() {
     ctx.font = '600 15px Segoe UI, system-ui, sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText('Add entries to spin', CX, CY);
+    ctx.fillText('Tambahkan peserta untuk memutar', CX, CY);
     return;
   }
 
@@ -654,8 +654,8 @@ function addNumbered() {
   const from   = parseInt(document.getElementById('numFrom').value);
   const to     = parseInt(document.getElementById('numTo').value);
   const prefix = document.getElementById('numPrefix').value.trim();
-  if (isNaN(from) || isNaN(to) || from > to) return alert('Enter valid From and To numbers.');
-  if (to - from > 999) return alert('Max 1000 numbers at once.');
+  if (isNaN(from) || isNaN(to) || from > to) return alert('Masukkan angka Dari dan Sampai yang valid.');
+  if (to - from > 999) return alert('Maksimal 1000 angka sekaligus.');
   for (let i = from; i <= to; i++) {
     entries.push(prefix ? `${prefix} ${i}` : String(i));
   }
@@ -669,7 +669,7 @@ function removeEntry(i) {
 
 function clearAll() {
   if (!entries.length) return;
-  if (!confirm(`Remove all ${entries.length} entries?`)) return;
+  if (!confirm(`Hapus semua ${entries.length} peserta?`)) return;
   entries = [];
   update();
 }
@@ -694,7 +694,7 @@ function update() {
 function renderEntries() {
   const list = document.getElementById('entryList');
   if (!entries.length) {
-    list.innerHTML = '<div class="empty-msg">No entries yet.<br>Add names or numbers above.</div>';
+    list.innerHTML = '<div class="empty-msg">Belum ada peserta.<br>Tambahkan nama atau nomor di atas.</div>';
     return;
   }
   list.innerHTML = entries.map((e, i) => `
@@ -727,7 +727,7 @@ function renderHistory() {
   const list = document.getElementById('historyList');
   const empty = document.getElementById('historyEmpty');
   if (!history.length) {
-    list.innerHTML = '<div class="empty-msg" id="historyEmpty">No winners yet.</div>';
+    list.innerHTML = '<div class="empty-msg" id="historyEmpty">Belum ada pemenang.</div>';
     return;
   }
   list.innerHTML = history.map(h => `
